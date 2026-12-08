@@ -1,0 +1,45 @@
+[project]
+name = "codejail-sandbox-py312"
+version = "0.1"
+description = "Python libraries available to code run in the Python 3.12 codejail sandbox (Teak release)."
+requires-python = "==3.12.*"
+# Every package is pinned to the exact version in openedx-platform's
+# requirements/edx-sandbox/releases/teak.txt at commit
+# 9110ae0d71faaea610f3d02920de6359104ab5d6.
+dependencies = [
+    "cffi==1.17.1",
+    "chem==1.3.0",
+    "click==8.1.8",
+    "codejail-includes==1.0.0",
+    "contourpy==1.3.2",
+    "cryptography==44.0.2",
+    "cycler==0.12.1",
+    "fonttools==4.57.0",
+    "joblib==1.4.2",
+    "kiwisolver==1.4.8",
+    "lxml[html-clean]==5.3.2",
+    "lxml-html-clean==0.4.2",
+    "markupsafe==3.0.2",
+    "matplotlib==3.10.1",
+    "mpmath==1.3.0",
+    "networkx==3.4.2",
+    "nltk==3.9.1",
+    "numpy==1.26.4",
+    "openedx-calc==4.0.2",
+    "packaging==25.0",
+    "pillow==11.2.1",
+    "pycparser==2.22",
+    "pyparsing==3.2.3",
+    "python-dateutil==2.9.0.post0",
+    "random2==1.0.2",
+    "regex==2024.11.6",
+    "scipy==1.15.2",
+    "six==1.17.0",
+    "sympy==1.13.3",
+    "tqdm==4.67.1",
+]
+
+[tool.uv]
+# This isn't installed as a package itself -- it's just a locked set of
+# dependencies that gets installed into the codejail sandbox virtualenv.
+package = false
