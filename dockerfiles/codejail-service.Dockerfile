@@ -25,7 +25,8 @@
 # this stage.
 FROM scratch AS sandbox-reqs
 
-# Repo and revision containing the requirements
+# Repo and revision containing the requirements. When building an image to deploy, use a commit hash for the
+# revision so the sandbox libraries are pinned (as for CODEJAIL_SERVICE_VERSION).
 ARG SANDBOX_REQS_REPO=edx/public-dockerfiles
 ARG SANDBOX_REQS_VERSION=main
 # Directory in that repo. This must be coordinated with SANDBOX_PY_VER in the
@@ -169,7 +170,8 @@ RUN python${SANDBOX_PY_VER} -m venv --clear --copies ${SAND_VENV}
 # --inexact leaves pip in place; the sandbox virtualenv is not managed by the
 # lockfile beyond the libraries it lists.
 COPY --from=sandbox-reqs / /tmp/sand-deps
-RUN UV_PROJECT_ENVIRONMENT=${SAND_VENV} /venv/bin/uv sync --locked --inexact --no-cache --project /tmp/sand-deps && \
+# --compile-bytecode: the sandbox cannot write .pyc files (python runs with -B), so compile them here.
+RUN UV_PROJECT_ENVIRONMENT=${SAND_VENV} /venv/bin/uv sync --locked --inexact --no-cache --compile-bytecode --project /tmp/sand-deps && \
   rm -rf /tmp/sand-deps
 
 # Sudoers config as specified by codejail's docs.
