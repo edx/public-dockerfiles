@@ -14,6 +14,28 @@
 #   code, not to the sandbox deployment environments used for debugging. This
 #   matches the codejail library's own terminology.
 
+##### Sandbox requirements #####
+
+# The sandbox's locked requirements (a uv project: pyproject.toml and uv.lock) are
+# fetched from a git repo and directory. The build context is usually empty, so
+# they can't be copied in as local files.
+#
+# To use a local copy instead (for example to test a change before merging), pass
+# `--build-context sandbox-reqs=<directory>` to `docker build`; that replaces
+# this stage.
+FROM scratch AS sandbox-reqs
+
+# Repo and revision containing the requirements
+ARG SANDBOX_REQS_REPO=edx/public-dockerfiles
+ARG SANDBOX_REQS_VERSION=main
+# Directory in that repo. This must be coordinated with SANDBOX_PY_VER in the
+# app stage, as each lockfile is for a specific Python version.
+ARG SANDBOX_REQS_DIR=codejail-sandbox/py38
+ADD https://github.com/${SANDBOX_REQS_REPO}.git#${SANDBOX_REQS_VERSION}:${SANDBOX_REQS_DIR} /
+
+
+##### App #####
+
 FROM ubuntu:noble AS app
 
 
@@ -28,6 +50,9 @@ ARG CODEJAIL_SERVICE_VERSION=main
 # Python version for webapp
 ARG APP_PY_VER=3.12
 
+# Version of uv, used to install the webapp's dependencies from its lockfile
+ARG UV_VERSION=0.13.12
+
 # See codejail-service deployment and configuration docs for why we need to select
 # a UID/GID that is unlikely to collide with anything on the host. (Short answer:
 # RLIMIT_NPROC UID-global usage pool, and Docker not isolating UIDs.)
@@ -37,21 +62,9 @@ ARG APP_UID=206593644
 # Use the same group ID as the user ID for convenience.
 ARG APP_GID=$APP_UID
 
-# Where to get the Python dependencies lockfile for installing
-# packages into the sandbox environment. Defaults to the codejail
-# dependencies in edx-platform.
-ARG SANDBOX_DEPS_REPO=openedx/edx-platform
-ARG SANDBOX_DEPS_VERSION=master
-# Path to the lockfile in the deps repo, as dir + filename.
-#
-# The path base.txt will get the latest dependencies, but this needs
-# to be coordinated with SANDBOX_PY_VER as each release has a
-# different Python support window.
-ARG SANDBOX_DEPS_SRC_DIR=requirements/edx-sandbox/releases
-ARG SANDBOX_DEPS_SRC_FILE=quince.txt
-
 # Python version for sandboxed executions. This must be coordinated with
-# `SANDBOX_DEPS_SRC_*` to ensure compatibility.
+# `SANDBOX_REQS_DIR` (see the sandbox-reqs stage above), which holds the
+# lockfile for the libraries installed into the sandbox.
 ARG SANDBOX_PY_VER=3.8
 
 
@@ -133,9 +146,12 @@ ADD https://github.com/${CODEJAIL_SERVICE_REPO}.git#${CODEJAIL_SERVICE_VERSION} 
 
 WORKDIR /app
 
+# Make uv install into /venv, using the system Python rather than downloading one
+ENV UV_PROJECT_ENVIRONMENT=/venv
+ENV UV_PYTHON_DOWNLOADS=never
+
 RUN python${APP_PY_VER} -m venv /venv && \
-  /venv/bin/pip install -r /app/requirements/pip.txt && \
-  /venv/bin/pip install -r /app/requirements/pip-tools.txt
+  /venv/bin/pip install uv==${UV_VERSION}
 
 
 ##### Sandbox environment #####
@@ -149,9 +165,12 @@ RUN useradd --no-create-home --shell /bin/false --uid $SAND_UID --gid $SAND_GID 
 RUN mkdir -p ${SAND_VENV}
 RUN python${SANDBOX_PY_VER} -m venv --clear --copies ${SAND_VENV}
 
-# Fetch and install the Python libraries used by the sandbox.
-ADD https://github.com/${SANDBOX_DEPS_REPO}.git#${SANDBOX_DEPS_VERSION}:${SANDBOX_DEPS_SRC_DIR} /tmp/sand-deps
-RUN ${SAND_VENV}/bin/pip install -r /tmp/sand-deps/${SANDBOX_DEPS_SRC_FILE} && rm -rf /tmp/sand-deps/
+# Install the Python libraries used by the sandbox, from its lockfile.
+# --inexact leaves pip in place; the sandbox virtualenv is not managed by the
+# lockfile beyond the libraries it lists.
+COPY --from=sandbox-reqs / /tmp/sand-deps
+RUN UV_PROJECT_ENVIRONMENT=${SAND_VENV} /venv/bin/uv sync --locked --inexact --no-cache --project /tmp/sand-deps && \
+  rm -rf /tmp/sand-deps
 
 # Sudoers config as specified by codejail's docs.
 # - `find` is used in sandbox cleanup
@@ -180,7 +199,8 @@ RUN apt-get update && \
   ${APT_INSTALL} make less nano emacs-nox && \
   rm -rf /var/lib/apt/lists/*
 
-RUN /venv/bin/pip-sync requirements/dev.txt
+# --inexact keeps pip and uv, which are not in the service's lockfile
+RUN /venv/bin/uv sync --locked --group dev --inexact --no-cache
 RUN python${APP_PY_VER} -m compileall /venv /app
 
 
@@ -188,7 +208,8 @@ RUN python${APP_PY_VER} -m compileall /venv /app
 
 FROM app AS prod
 
-RUN /venv/bin/pip-sync requirements/base.txt
+# --inexact keeps pip and uv, which are not in the service's lockfile
+RUN /venv/bin/uv sync --locked --no-dev --inexact --no-cache
 RUN python${APP_PY_VER} -m compileall /venv /app
 
 # Drop to unprivileged user for running service
