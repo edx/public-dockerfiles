@@ -1,45 +1,47 @@
 [project]
-name = "codejail-sandbox-py312"
+name = "codejail-service-sandbox"
 version = "0.1"
-description = "Python libraries available to code run in the Python 3.12 codejail sandbox (Teak release)."
-requires-python = "==3.12.*"
-# Every package is pinned to the exact version in openedx-platform's
-# requirements/edx-sandbox/releases/teak.txt at commit
-# 9110ae0d71faaea610f3d02920de6359104ab5d6.
+requires-python = ">=3.12"
 dependencies = [
-    "cffi==1.17.1",
-    "chem==1.3.0",
-    "click==8.1.8",
-    "codejail-includes==1.0.0",
-    "contourpy==1.3.2",
-    "cryptography==44.0.2",
-    "cycler==0.12.1",
-    "fonttools==4.57.0",
-    "joblib==1.4.2",
-    "kiwisolver==1.4.8",
-    "lxml[html-clean]==5.3.2",
-    "lxml-html-clean==0.4.2",
-    "markupsafe==3.0.2",
-    "matplotlib==3.10.1",
-    "mpmath==1.3.0",
-    "networkx==3.4.2",
-    "nltk==3.9.1",
-    "numpy==1.26.4",
-    "openedx-calc==4.0.2",
-    "packaging==25.0",
-    "pillow==11.2.1",
-    "pycparser==2.22",
-    "pyparsing==3.2.3",
-    "python-dateutil==2.9.0.post0",
-    "random2==1.0.2",
-    "regex==2024.11.6",
-    "scipy==1.15.2",
-    "six==1.17.0",
-    "sympy==1.13.3",
-    "tqdm==4.67.1",
+    "chem", # A helper library for chemistry calculations
+    "cryptography", # Implementations of assorted cryptography algorithms
+    "lxml[html_clean]", # XML parser
+    "matplotlib", # 2D plotting library
+    "networkx", # Utilities for creating, manipulating, and studying network graphs
+    "nltk", # Natural language processing; used by the chem package
+    "openedx-calc",
+    "pyparsing", # Python Parsing module
+    "random2", # Implementation of random module that works identically under Python 2 and 3
+    "scipy", # Math, science, and engineering library
+    "sympy", # Symbolic math library
+    "codejail-includes", # Checkers, verifiers, etc. available for course authors to use
 ]
 
 [tool.uv]
-# This isn't installed as a package itself -- it's just a locked set of
-# dependencies that gets installed into the codejail sandbox virtualenv.
+# This isn't installed as a package itself -- it's just a locked dependency
+# set that gets resolved into codejail's isolated sandbox venv.
 package = false
+
+#  DO NOT EDIT constraint-dependencies DIRECTLY.
+#  This list is managed by `edx_lint write_uv_constraints`
+#  and will be overwritten the next time `make upgrade` is run.
+#  - GLOBAL constraints: edit edx_lint/files/common_constraints.txt
+#  - REPO-SPECIFIC constraints: edit [tool.edx_lint].uv_constraints in this file
+constraint-dependencies = [
+    "Django<6.0",
+    "elasticsearch<7.14.0",
+    "social-auth-app-django<6.0.0",
+    "social-auth-core<5.0.0",
+    "pip<=26.2.2",
+    "mysqlclient!=2.3.1",
+    "numpy<2.0.0",
+    "lxml==5.3.2",
+    "setuptools<82",
+]
+[tool.edx_lint]
+# Kept in sync with openedx-platform's requirements/edx-sandbox/pyproject.toml.
+uv_constraints = [
+    "numpy<2.0.0",
+    "lxml==5.3.2",
+    "setuptools<82",
+]
