@@ -76,13 +76,13 @@ RUN virtualenv -p python${PYTHON_VERSION} --always-copy ${NOTES_VENV_DIR}
 
 RUN pip install --upgrade pip setuptools
 
-RUN curl -L -o requirements/base.txt https://raw.githubusercontent.com/openedx/edx-notes-api/master/requirements/base.txt
-RUN curl -L -o requirements/pip.txt https://raw.githubusercontent.com/openedx/edx-notes-api/master/requirements/pip.txt
+RUN curl -L -o requirements/base.txt https://raw.githubusercontent.com/edx/edx-notes-api/master/requirements/base.txt
+RUN curl -L -o requirements/pip.txt https://raw.githubusercontent.com/edx/edx-notes-api/master/requirements/pip.txt
 
 RUN pip install --no-cache-dir -r requirements/base.txt
 RUN pip install --no-cache-dir -r requirements/pip.txt
 
-RUN curl -L https://github.com/openedx/edx-notes-api/archive/refs/heads/master.tar.gz | tar -xz --strip-components=1
+RUN curl -L https://github.com/edx/edx-notes-api/archive/refs/heads/master.tar.gz | tar -xz --strip-components=1
 
 RUN mkdir -p /edx/var/log
 
