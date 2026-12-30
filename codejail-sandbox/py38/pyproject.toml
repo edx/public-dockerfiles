@@ -1,0 +1,46 @@
+[project]
+name = "codejail-sandbox-py38"
+version = "0.1"
+description = "Python libraries available to code run in the Python 3.8 codejail sandbox (Quince release)."
+requires-python = "==3.8.*"
+# Every package is pinned to the exact version in openedx-platform's
+# requirements/edx-sandbox/releases/quince.txt at commit
+# f6c4a7f3898f05b09394efa26bf2905f0e848a54, so the sandbox does not change.
+dependencies = [
+    "cffi==1.16.0",
+    "chem==1.2.0",
+    "click==8.1.6",
+    "codejail-includes==1.0.0",
+    "contourpy==1.1.1",
+    "cryptography==38.0.4",
+    "cycler==0.12.1",
+    "fonttools==4.49.0",
+    "importlib-resources==6.1.1",
+    "joblib==1.3.2",
+    "kiwisolver==1.4.5",
+    "lxml==4.9.4",
+    "markupsafe==2.1.5",
+    "matplotlib==3.7.5",
+    "mpmath==1.3.0",
+    "networkx==3.1",
+    "nltk==3.8.1",
+    "numpy==1.22.4",
+    "openedx-calc==3.1.2",
+    "packaging==23.2",
+    "pillow==10.2.0",
+    "pycparser==2.21",
+    "pyparsing==3.1.1",
+    "python-dateutil==2.8.2",
+    "random2==1.0.2",
+    "regex==2023.12.25",
+    "scipy==1.7.3",
+    "six==1.16.0",
+    "sympy==1.12",
+    "tqdm==4.66.2",
+    "zipp==3.17.0",
+]
+
+[tool.uv]
+# This isn't installed as a package itself -- it's just a locked set of
+# dependencies that gets installed into the codejail sandbox virtualenv.
+package = false
